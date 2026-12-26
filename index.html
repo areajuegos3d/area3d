@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Área 3D</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: #0f172a;
+      --panel-2: #090e1a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --blue-h: #3b82f6;
+      --emerald: #059669;
+      --amber: #f59e0b;
+      --rose: #e11d48;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .hidden { display: none !important; }
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 14, 26, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 900; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button, input, textarea, select {
+      font-family: inherit;
+      color: var(--text);
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #1e293b; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--blue); border-color: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: var(--blue-h); }
+    .btn-success { background: var(--emerald); border-color: #10b981; color: #fff; }
+    .btn-danger { background: rgba(225, 29, 72, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn-danger:hover { background: var(--rose); color: #fff; }
+    .btn-warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .btn-google { background: #fff; color: #0f172a; border-color: #e2e8f0; }
+    .btn-google:hover { background: #f1f5f9; }
+    .badge-ok {
+      font-size: 12px; font-weight: 700;
+      padding: 6px 10px; border-radius: 12px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 6px 10px; font-size: 12px;
+    }
+    main {
+      max-width: 1120px; width: 100%; margin: 0 auto;
+      padding: 20px 16px 40px; flex: 1;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .featured {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 18px;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(37,99,235,0.16), rgba(15,23,42,0.96));
+      border-color: rgba(59,130,246,0.45);
+    }
+    .featured img {
+      width: 100%; aspect-ratio: 16/9; object-fit: cover;
+      border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .search {
+      min-width: 220px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 12px; font-size: 13px; outline: none;
+    }
+    .search:focus, .input:focus { border-color: var(--blue-h); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .game-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .thumb { position: relative; aspect-ratio: 16/9; background: var(--panel-2); overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tag {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(5,8,17,0.85); border: 1px solid var(--border);
+      color: #93c5fd; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .tag-feat {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.5);
+      color: #fde68a; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .game-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .game-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .game-title { margin: 0; font-size: 16px; font-weight: 800; }
+    .game-desc { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; flex: 1; }
+    .game-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .field label { font-size: 12px; font-weight: 700; color: #cbd5e1; }
+    .input {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; outline: none;
+    }
+    .modal {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.82); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-runner {
+      width: 100%; max-width: 1040px; height: 86vh;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .runner-top {
+      padding: 10px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    iframe { width: 100%; height: 100%; border: 0; background: #000; flex: 1; }
+    .review-item {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .admin-reply {
+      background: rgba(37,99,235,0.16); border: 1px solid rgba(59,130,246,0.4);
+      border-radius: 10px; padding: 9px 10px; font-size: 12px;
+    }
+    .replies-thread {
+      margin-left: 10px; padding-left: 10px;
+      border-left: 2px solid #334155; display: flex; flex-direction: column; gap: 6px;
+    }
+    .reply-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 10px; font-size: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      z-index: 90; background: #0f172a; border: 1px solid #3b82f6;
+      color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .error-text { color: #fb7185; font-size: 12px; font-weight: 700; margin: 0; }
+    @media (max-width: 760px) {
+      .featured { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="logo">A3D</div>
+          <div>
+            <h1>Área 3D</h1>
+            <p>Jugá al toque, dejá reseñas o administrá el catálogo</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="adminBadge" class="badge-ok hidden">Modo Admin activo</span>
+          <span id="userChip" class="user-chip hidden"></span>
+          <button id="btnLogin" type="button" class="btn btn-primary">Ingresar / Registrarse</button>
+          <button id="btnAdminToggle" type="button" class="btn hidden">Panel</button>
+          <button id="btnLogout" type="button" class="btn btn-danger hidden">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="featuredBanner" class="card featured hidden">
+        <img id="featuredImg" src="https://placehold.co/640x360/0f172a/94a3b8?text=DESTACADO" alt="Juego destacado" />
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <span id="featuredCat" class="badge-ok" style="align-self:flex-start;">Destacado</span>
+          <h2 id="featuredTitle" style="margin:0;font-size:24px;font-weight:900;"></h2>
+          <p id="featuredDesc" style="margin:0;color:var(--muted);font-size:13px;line-height:1.5;"></p>
+          <div class="game-actions" style="margin-top:4px;">
+            <button id="featuredPlayBtn" type="button" class="btn btn-primary">▶ Jugar ahora</button>
+            <button id="featuredReviewsBtn" type="button" class="btn">★ Reseñas</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="adminPanel" class="card hidden">
+        <div class="toolbar" style="margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;font-weight:900;">Panel de Administración</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--muted);">Subí juegos, editá portadas o guardá copias en JSON.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnExportJson" type="button" class="btn">Exportar JSON</button>
+            <label class="btn" style="cursor:pointer;">
+              Importar JSON
+              <input id="importJsonInput" type="file" accept="application/json" style="display:none;" />
+            </label>
+          </div>
+        </div>
+
+        <form id="gameForm">
+          <input id="editGameId" type="hidden" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="gTitle">Nombre del juego</label>
+              <input id="gTitle" class="input" type="text" required placeholder="Ej: Laberinto Nocturno" />
+            </div>
+            <div class="field">
+              <label for="gCat">Categoría</label>
+              <input id="gCat" class="input" type="text" list="catSuggestions" value="Terror" placeholder="Terror, Arcade, Acción..." />
+              <datalist id="catSuggestions">
+                <option value="Terror"></option>
+                <option value="Arcade"></option>
+                <option value="Acción"></option>
+                <option value="Aventura"></option>
+                <option value="Carreras"></option>
+                <option value="Puzzle"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Origen del juego</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary source-tab" data-source="file">Archivo .html</button>
+              <button type="button" class="btn source-tab" data-source="code">Pegar código</button>
+              <button type="button" class="btn source-tab" data-source="url">Enlace (URL)</button>
+            </div>
+          </div>
+
+          <div id="boxFile" class="field">
+            <input id="gHtmlFile" type="file" accept=".html,text/html" class="input" />
+            <span id="gHtmlFileName" style="font-size:12px;color:var(--muted);">Ningún archivo seleccionado.</span>
+          </div>
+          <div id="boxCode" class="field hidden">
+            <textarea id="gCode" class="input" rows="5" placeholder="Pegá aquí el HTML completo del juego"></textarea>
+          </div>
+          <div id="boxUrl" class="field hidden">
+            <input id="gUrl" class="input" type="url" placeholder="https://..." />
+          </div>
+
+          <div class="form-grid" style="align-items:center;">
+            <div class="field">
+              <label for="gImgFile">Portada (imagen)</label>
+              <input id="gImgFile" type="file" accept="image/*" class="input" />
+              <button id="btnClearImg" type="button" class="btn" style="align-self:flex-start;margin-top:4px;">Quitar portada</button>
+            </div>
+            <div style="display:flex;justify-content:center;">
+              <img id="gImgPreview" src="https://placehold.co/240x135/0f172a/64748b?text=SIN+PORTADA" alt="Vista previa" style="width:240px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--border);" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="gDesc">Descripción</label>
+            <textarea id="gDesc" class="input" rows="2" placeholder="Contá de qué trata el juego..."></textarea>
+          </div>
+
+          <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer;">
+            <input id="gFeatured" type="checkbox" />
+            Marcar como juego destacado en portada
+          </label>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnSubmitGame" type="submit" class="btn btn-success">Publicar juego</button>
+            <button id="btnCancelEdit" type="button" class="btn hidden">Cancelar edición</button>
+            <button id="btnDeleteEditing" type="button" class="btn btn-danger hidden">Eliminar juego</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="toolbar">
+        <div id="categoryFilters" class="filters"></div>
+        <input id="searchInput" class="search" type="search" placeholder="Buscar juego..." />
+      </section>
+
+      <section id="gamesGrid" class="grid"></section>
+      <div id="emptyState" class="card hidden" style="text-align:center;color:var(--muted);">
+        No hay juegos todavía. Pronto habrá novedades.
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Cuenta -->
+  <div id="authModal" class="modal hidden">
+    <form id="authForm" class="modal-card">
+      <h3 id="authTitle" style="margin:0;font-size:18px;font-weight:900;">Iniciar sesión</h3>
+      <input id="authName" class="input hidden" type="text" maxlength="30" placeholder="Tu apodo" />
+      <input id="authEmail" class="input" type="email" required placeholder="Correo" autocomplete="email" />
+      <input id="authPass" class="input" type="password" required minlength="6" placeholder="Contraseña (mínimo 6)" />
+      <p id="authError" class="error-text hidden"></p>
+      <button id="authSubmit" type="submit" class="btn btn-primary">Entrar</button>
+      <button id="btnGoogle" type="button" class="btn btn-google">Continuar con Google</button>
+      <button id="authSwitch" type="button" class="btn">No tengo cuenta: registrarme</button>
+      <button id="btnForgot" type="button" class="btn">Olvidé mi contraseña</button>
+      <button id="btnCancelAuth" type="button" class="btn">Cancelar</button>
+    </form>
+  </div>
+
+  <!-- Modal Visor de Juego -->
+  <div id="gameRunnerModal" class="modal hidden">
+    <div id="gameRunnerContainer" class="modal-runner">
+      <div class="runner-top">
+        <strong id="gameRunnerTitle" style="font-size:14px;">Juego</strong>
+        <div style="display:flex;gap:8px;">
+          <button id="btnFullscreenGame" type="button" class="btn">Pantalla completa</button>
+          <button id="btnCloseRunner" type="button" class="btn btn-danger">Cerrar</button>
+        </div>
+      </div>
+      <iframe id="gameRunnerFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+  </div>
+
+  <!-- Modal Acceso Directo -->
+  <div id="shortcutModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 style="margin:0;font-size:18px;font-weight:900;">Acceso directo</h3>
+      <p id="shortcutText" style="margin:0;font-size:13px;color:var(--muted);line-height:1.5;"></p>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btnCloseShortcut" type="button" class="btn btn-primary">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Reseñas -->
+  <div id="reviewsModal" class="modal hidden">
+    <div class="modal-card" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 id="reviewsGameTitle" style="margin:0;font-size:18px;font-weight:900;">Reseñas</h3>
+          <p id="reviewsSummary" style="margin:2px 0 0;font-size:12px;color:var(--amber);"></p>
+        </div>
+        <button id="btnCloseReviews" type="button" class="btn">Cerrar</button>
+      </div>
+
+      <form id="reviewForm" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="revAuthor" type="text" maxlength="30" class="input hidden" />
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="rev-star btn" data-star="1" style="padding:4px 8px;">★</button>
+            <button type="button" class="rev-star btn" data-star="2" style="padding:4px 8px;">★</button>
+            <button type="button" class="rev-star btn" data-star="3" style="padding:4px 8px;">★</button>
+            <button type="button" class="rev-star btn" data-star="4" style="padding:4px 8px;">★</button>
+            <button type="button" class="rev-star btn" data-star="5" style="padding:4px 8px;">★</button>
+          </div>
+        </div>
+        <textarea id="revComment" rows="2" required maxlength="300" class="input" placeholder="Escribí tu reseña..."></textarea>
+        <button type="submit" class="btn btn-primary" style="align-self:flex-start;">Publicar reseña</button>
+      </form>
+
+      <div id="reviewsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ====== COMPLETÁ ESTOS DOS DATOS ======
+    const firebaseConfig = {
+      apiKey: "AIzaSyDvP_Vh0gNQialqK7ueeK7t2kTp-w9UxWM",
+      authDomain: "juegosarea3d-e8e29.firebaseapp.com",
+      projectId: "juegosarea3d-e8e29",
+      appId: "1:687517674780:web:8c78d64914c4c426ca5ed9"
+    };
+    const ADMIN_EMAIL = "joaquinncastillo2012@gmail.com";
+    // ======================================
+
+    const $ = (id) => document.getElementById(id);
+    const configured = firebaseConfig.apiKey !== "PEGAR";
+    let auth = null, db = null, user = null, isAdmin = false;
+    let games = [], reviews = [], sourceMode = "file", uploadedHtml = "", imageData = "";
+    let activeGameId = null, rating = 5, activeCat = "Todos", query = "", registering = false;
+    const NO_IMG = "https://placehold.co/600x340/1e293b/94a3b8?text=JUEGO";
+
+    function toast(msg) {
+      const el = $("toast"); el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const save = async (promise, ok) => {
+      try { await promise; if (ok) toast(ok); return true; }
+      catch (e) { toast("No se pudo guardar (" + (e.code || "error") + ")"); return false; }
+    };
+    const myName = () => (user?.displayName || user?.email?.split("@")[0] || "Jugador").slice(0, 30);
+    const reviewsOf = (gid) => reviews.filter(r => r.gameId === gid && !r.parentId).sort((a, b) => b.at - a.at);
+    const repliesOf = (rid) => reviews.filter(r => r.parentId === rid).sort((a, b) => a.at - b.at);
+    const stats = (gid) => { const l = reviewsOf(gid); return { count: l.length, avg: l.length ? l.reduce((a, r) => a + r.rating, 0) / l.length : 0 }; };
+
+    function needUser() {
+      if (user) return true;
+      if (!configured) { toast("Falta configurar Firebase."); return false; }
+      $("authModal").classList.remove("hidden"); return false;
+    }
+
+    function setAuthMode(reg) {
+      registering = reg;
+      $("authTitle").textContent = reg ? "Crear cuenta" : "Iniciar sesión";
+      $("authSubmit").textContent = reg ? "Registrarme" : "Entrar";
+      $("authSwitch").textContent = reg ? "Ya tengo cuenta" : "No tengo cuenta: registrarme";
+      $("authName").classList.toggle("hidden", !reg);
+      $("authError").classList.add("hidden");
+    }
+    function authFail(e) {
+      const m = {
+        "auth/email-already-in-use": "Ese correo ya está registrado.",
+        "auth/invalid-credential": "Correo o contraseña incorrectos.",
+        "auth/weak-password": "La contraseña es muy corta.",
+        "auth/unauthorized-domain": "Falta autorizar este dominio en Firebase."
+      };
+      $("authError").textContent = m[e.code] || "No se pudo completar (" + e.code + ").";
+      $("authError").classList.remove("hidden");
+    }
+
+    $("btnLogin").onclick = () => { setAuthMode(false); needUser(); };
+    $("btnCancelAuth").onclick = () => $("authModal").classList.add("hidden");
+    $("authSwitch").onclick = () => setAuthMode(!registering);
+    $("btnLogout").onclick = () => signOut(auth);
+    $("btnGoogle").onclick = async () => {
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); $("authModal").classList.add("hidden"); } catch (e) { authFail(e); }
+    };
+    $("btnForgot").onclick = async () => {
+      const email = $("authEmail").value.trim();
+      if (!email) return toast("Escribí tu correo primero.");
+      try { await sendPasswordResetEmail(auth, email); toast("Revisá tu correo."); } catch (e) { authFail(e); }
+    };
+    $("authForm").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const email = $("authEmail").value.trim(), pass = $("authPass").value;
+      try {
+        if (registering) {
+          const { user: u } = await createUserWithEmailAndPassword(auth, email, pass);
+          await updateProfile(u, { displayName: $("authName").value.trim() || email.split("@")[0] });
+          await sendEmailVerification(u);
+          toast("Cuenta creada. Revisá tu correo para verificarla.");
+          syncUI();
+        } else await signInWithEmailAndPassword(auth, email, pass);
+        $("authModal").classList.add("hidden"); $("authPass").value = "";
+      } catch (e) { authFail(e); }
+    };
+
+    function syncUI() {
+      $("btnLogin").classList.toggle("hidden", !!user);
+      $("btnLogout").classList.toggle("hidden", !user);
+      $("userChip").classList.toggle("hidden", !user);
+      $("userChip").textContent = user ? myName() : "";
+      $("btnAdminToggle").classList.toggle("hidden", !isAdmin);
+      $("adminBadge").classList.toggle("hidden", !isAdmin);
+      if (!isAdmin) $("adminPanel").classList.add("hidden");
+      renderAll();
+    }
+    $("btnAdminToggle").onclick = () => $("adminPanel").classList.toggle("hidden");
+
+    // ---------- Administración ----------
+    function setSource(mode) {
+      sourceMode = mode;
+      document.querySelectorAll(".source-tab").forEach(t => t.className = "btn source-tab" + (t.dataset.source === mode ? " btn-primary" : ""));
+      $("boxFile").classList.toggle("hidden", mode !== "file");
+      $("boxCode").classList.toggle("hidden", mode !== "code");
+      $("boxUrl").classList.toggle("hidden", mode !== "url");
+    }
+    document.querySelectorAll(".source-tab").forEach(b => b.onclick = () => setSource(b.dataset.source));
+    const blank = () => $("gImgPreview").src = imageData || NO_IMG;
+
+    $("gHtmlFile").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      uploadedHtml = await f.text(); $("gHtmlFileName").textContent = "Listo: " + f.name;
+    };
+    $("gImgFile").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const bmp = await createImageBitmap(f), c = document.createElement("canvas");
+      const k = Math.min(1, 640 / bmp.width);
+      c.width = bmp.width * k; c.height = bmp.height * k;
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      imageData = c.toDataURL("image/jpeg", 0.8); blank();
+    };
+    $("btnClearImg").onclick = () => { imageData = ""; $("gImgFile").value = ""; blank(); };
+
+    function resetForm() {
+      $("gameForm").reset(); $("editGameId").value = ""; uploadedHtml = ""; imageData = "";
+      $("gHtmlFileName").textContent = "Ningún archivo seleccionado.";
+      $("btnSubmitGame").textContent = "Publicar juego";
+      $("btnCancelEdit").classList.add("hidden"); $("btnDeleteEditing").classList.add("hidden");
+      blank(); setSource("file");
+    }
+    $("btnCancelEdit").onclick = resetForm;
+
+    async function removeGame(id) {
+      if (!confirm("¿Eliminar este juego?")) return;
+      if (await save(deleteDoc(doc(db, "juegos", id)), "Juego eliminado.")) resetForm();
+    }
+    $("btnDeleteEditing").onclick = () => removeGame($("editGameId").value);
+
+    async function storeGame(id, data) {
+      if (new Blob([JSON.stringify(data)]).size > 950000) { toast("Juego demasiado pesado (máx. ~900 KB). Usá la opción Enlace."); return false; }
+      if (data.featured) await Promise.all(games.filter(g => g.featured && g.id !== id).map(g => save(updateDoc(doc(db, "juegos", g.id), { featured: false }))));
+      return save(setDoc(doc(db, "juegos", id), data), "Guardado.");
+    }
+    $("gameForm").onsubmit = async (e) => {
+      e.preventDefault(); if (!isAdmin) return;
+      const id = $("editGameId").value || String(Date.now());
+      const old = games.find(g => g.id === id);
+      let code = "", url = "";
+      if (sourceMode === "file") code = uploadedHtml || old?.code || "";
+      else if (sourceMode === "code") code = $("gCode").value.trim();
+      else url = $("gUrl").value.trim();
+      if (!code && !url) return toast("Falta el juego.");
+      const data = { title: $("gTitle").value.trim(), cat: $("gCat").value.trim() || "Otros", type: url ? "url" : "code",
+        code, url, img: imageData, desc: $("gDesc").value.trim(), featured: $("gFeatured").checked };
+      if (await storeGame(id, data)) resetForm();
+    };
+
+    function editGame(id) {
+      const g = games.find(x => x.id === id); if (!g) return;
+      resetForm();
+      $("editGameId").value = id; $("gTitle").value = g.title; $("gCat").value = g.cat;
+      $("gDesc").value = g.desc || ""; $("gFeatured").checked = !!g.featured; imageData = g.img || ""; blank();
+      if (g.type === "url") { setSource("url"); $("gUrl").value = g.url; } else { setSource("code"); $("gCode").value = g.code; }
+      $("btnSubmitGame").textContent = "Guardar cambios";
+      $("btnCancelEdit").classList.remove("hidden"); $("btnDeleteEditing").classList.remove("hidden");
+      $("adminPanel").classList.remove("hidden"); $("adminPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    $("btnExportJson").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(games, null, 2)], { type: "application/json" }));
+      a.download = "zona-juegos.json"; a.click();
+    };
+    $("importJsonInput").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f || !isAdmin) return;
+      try {
+        for (const g of JSON.parse(await f.text())) {
+          const { id, reviews: _, ...data } = g;
+          await storeGame(String(id), data);
+        }
+      } catch { toast("JSON inválido."); }
+      e.target.value = "";
+    };
+
+    // ---------- Juegos ----------
+    function play(id) {
+      const g = games.find(x => x.id === id); if (!g) return;
+      const f = $("gameRunnerFrame");
+      $("gameRunnerTitle").textContent = g.title;
+      if (g.type === "url") { f.removeAttribute("srcdoc"); f.src = g.url; } else { f.removeAttribute("src"); f.srcdoc = g.code; }
+      $("gameRunnerModal").classList.remove("hidden");
+    }
+    $("btnCloseRunner").onclick = () => { const f = $("gameRunnerFrame"); f.removeAttribute("src"); f.srcdoc = ""; $("gameRunnerModal").classList.add("hidden"); };
+    $("btnFullscreenGame").onclick = () => $("gameRunnerContainer").requestFullscreen?.().catch(() => {});
+    function shortcut() {
+      $("shortcutText").textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        ? 'Tocá Compartir en Safari y elegí "Agregar a inicio".'
+        : 'Abrí el menú del navegador (⋮) y elegí "Agregar a la pantalla principal".';
+      $("shortcutModal").classList.remove("hidden");
+    }
+    $("btnCloseShortcut").onclick = () => $("shortcutModal").classList.add("hidden");
+
+    function renderFeatured() {
+      const g = games.find(x => x.featured);
+      $("featuredBanner").classList.toggle("hidden", !g); if (!g) return;
+      $("featuredImg").src = g.img || NO_IMG; $("featuredCat").textContent = g.cat;
+      $("featuredTitle").textContent = g.title; $("featuredDesc").textContent = g.desc || "";
+      $("featuredPlayBtn").onclick = () => play(g.id);
+      $("featuredReviewsBtn").onclick = () => openReviews(g.id);
+    }
+    function renderFilters() {
+      const cats = [...new Set(["Todos","Terror","Arcade","Acción","Aventura","Carreras","Puzzle", ...games.map(g => g.cat)])];
+      $("categoryFilters").innerHTML = cats.map(c => `<button type="button" data-cat="${esc(c)}" class="btn ${c === activeCat ? "btn-primary" : ""}">${esc(c)}</button>`).join("");
+    }
+    $("categoryFilters").onclick = (e) => { const b = e.target.closest("[data-cat]"); if (b) { activeCat = b.dataset.cat; renderFilters(); renderGames(); } };
+    $("searchInput").oninput = (e) => { query = e.target.value.trim().toLowerCase(); renderGames(); };
+
+    function renderGames() {
+      const list = games.filter(g => (activeCat === "Todos" || g.cat === activeCat) && (g.title + " " + (g.desc || "")).toLowerCase().includes(query));
+      $("emptyState").classList.toggle("hidden", list.length > 0);
+      $("gamesGrid").innerHTML = list.map(g => { const st = stats(g.id), id = esc(g.id); return `
+        <article class="game-card">
+          <div class="thumb"><img src="${esc(g.img || NO_IMG)}" alt="${esc(g.title)}" /><span class="tag">${esc(g.cat)}</span>${g.featured ? '<span class="tag-feat">★ Destacado</span>' : ""}</div>
+          <div class="game-body">
+            <div class="game-top"><h3 class="game-title">${esc(g.title)}</h3>
+              <button type="button" data-act="reviews" data-id="${id}" class="btn btn-warn">${st.count ? `★ ${st.avg.toFixed(1)} (${st.count})` : "☆ Reseñas"}</button></div>
+            <p class="game-desc">${esc(g.desc || "Sin descripción.")}</p>
+            <div class="game-actions">
+              <button type="button" data-act="play" data-id="${id}" class="btn btn-primary" style="flex:1;">▶ Jugar</button>
+              <button type="button" data-act="shortcut" data-id="${id}" class="btn">📲 Acceso directo</button></div>
+            ${isAdmin ? `<div class="game-actions">
+              <button type="button" data-act="edit" data-id="${id}" class="btn btn-warn" style="flex:1;">Editar</button>
+              <button type="button" data-act="del" data-id="${id}" class="btn btn-danger" style="flex:1;">Eliminar</button></div>` : ""}
+          </div>
+        </article>`; }).join("");
+    }
+    $("gamesGrid").onclick = (e) => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      ({ play, shortcut, reviews: openReviews, edit: editGame, del: removeGame })[b.dataset.act](b.dataset.id);
+    };
+
+    // ---------- Reseñas ----------
+    function paintStars(n) { rating = n; document.querySelectorAll(".rev-star").forEach(b => b.style.color = +b.dataset.star <= n ? "#fbbf24" : "#64748b"); }
+    document.querySelectorAll(".rev-star").forEach(b => b.onclick = () => paintStars(+b.dataset.star));
+
+    function renderReviews() {
+      const g = games.find(x => x.id === activeGameId); if (!g) return;
+      const st = stats(g.id);
+      $("reviewsGameTitle").textContent = "Reseñas — " + g.title;
+      $("reviewsSummary").textContent = st.count ? `★ ${st.avg.toFixed(1)} / 5 (${st.count})` : "Sin reseñas todavía.";
+      const del = (id) => isAdmin ? `<button type="button" data-del="${esc(id)}" class="btn btn-danger">Borrar</button>` : "";
+      $("reviewsList").innerHTML = reviewsOf(g.id).map(r => `
+        <div class="review-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;"><strong>${esc(r.author)}</strong>
+            <span><span style="color:#fbbf24;">${"★".repeat(Math.max(1, Math.min(5, r.rating | 0)))}</span> ${del(r.id)}</span></div>
+          <div>${esc(r.text)}</div>
+          ${r.adminReply ? `<div class="admin-reply"><strong>Respuesta del Admin</strong><div>${esc(r.adminReply)}</div></div>` : ""}
+          <div class="replies-thread">${repliesOf(r.id).map(p => `<div class="reply-box"><strong>${esc(p.author)}</strong> ${del(p.id)}<div>${esc(p.text)}</div></div>`).join("")}</div>
+          <form data-reply="${esc(r.id)}" style="display:flex;gap:6px;"><input name="text" required maxlength="300" class="input" placeholder="Responder..." /><button class="btn btn-success">Responder</button></form>
+          ${isAdmin ? `<form data-admin="${esc(r.id)}" style="display:flex;gap:6px;"><input name="text" class="input" value="${esc(r.adminReply || "")}" placeholder="Respuesta de Admin (vacío = quitar)" /><button class="btn btn-primary">Admin</button></form>` : ""}
+        </div>`).join("") || '<p style="text-align:center;color:var(--muted);">Sé el primero en opinar.</p>';
+    }
+    function openReviews(id) { activeGameId = id; paintStars(5); renderReviews(); $("reviewsModal").classList.remove("hidden"); }
+    $("btnCloseReviews").onclick = () => { $("reviewsModal").classList.add("hidden"); activeGameId = null; };
+
+    const post = (data) => addDoc(collection(db, "resenas"), { ...data, gameId: activeGameId, uid: user.uid, author: myName(), at: Date.now() });
+    $("reviewForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const text = $("revComment").value.trim(); if (!text || !needUser()) return;
+      if (await save(post({ text, rating }))) $("revComment").value = "";
+    };
+    $("reviewsList").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target, text = f.elements.text.value.trim();
+      if (f.dataset.admin) return save(updateDoc(doc(db, "resenas", f.dataset.admin), { adminReply: text || deleteField() }), "Listo.");
+      if (text && needUser()) await save(post({ text, parentId: f.dataset.reply }));
+    });
+    $("reviewsList").onclick = (e) => { const b = e.target.closest("[data-del]"); if (b) save(deleteDoc(doc(db, "resenas", b.dataset.del))); };
+
+    function renderAll() { renderFeatured(); renderFilters(); renderGames(); if (activeGameId) renderReviews(); }
+
+    // Los modales de cuenta van por encima de las reseñas
+    $("authModal").style.zIndex = 80;
+    blank(); paintStars(5); renderAll();
+
+    if (configured) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app); db = getFirestore(app);
+      onAuthStateChanged(auth, (u) => {
+        user = u;
+        isAdmin = !!u && u.emailVerified && u.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        syncUI();
+      });
+      const listen = (name, set) => onSnapshot(collection(db, name), s => { set(s.docs.map(d => ({ ...d.data(), id: d.id }))); renderAll(); }, () => toast("No se pudo leer " + name + "."));
+      listen("juegos", l => games = l.sort((a, b) => b.id.localeCompare(a.id)));
+      listen("resenas", l => reviews = l);
+    } else toast("Falta pegar la configuración de Firebase.");
+  </script>
+</body>
+</html>
