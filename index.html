@@ -381,7 +381,7 @@
     </div>
   </div>
 
-  <!-- Modal Acceso Directo -->
+  <!-- Modal Acceso Directo / Instalación -->
   <div id="shortcutModal" class="modal hidden">
     <div class="modal-card">
       <h3 style="margin:0;font-size:18px;font-weight:900;">Acceso directo</h3>
@@ -429,7 +429,6 @@
     import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // ====== COMPLETÁ ESTOS DOS DATOS ======
     const firebaseConfig = {
       apiKey: "AIzaSyDvP_Vh0gNQialqK7ueeK7t2kTp-w9UxWM",
       authDomain: "juegosarea3d-e8e29.firebaseapp.com",
@@ -437,7 +436,6 @@
       appId: "1:687517674780:web:8c78d64914c4c426ca5ed9"
     };
     const ADMIN_EMAIL = "joaquinncastillo2012@gmail.com";
-    // ======================================
 
     const $ = (id) => document.getElementById(id);
     const configured = firebaseConfig.apiKey !== "PEGAR";
@@ -459,6 +457,10 @@
     const reviewsOf = (gid) => reviews.filter(r => r.gameId === gid && !r.parentId).sort((a, b) => b.at - a.at);
     const repliesOf = (rid) => reviews.filter(r => r.parentId === rid).sort((a, b) => a.at - b.at);
     const stats = (gid) => { const l = reviewsOf(gid); return { count: l.length, avg: l.length ? l.reduce((a, r) => a + r.rating, 0) / l.length : 0 }; };
+
+    function isApkUrl(url) {
+      return typeof url === "string" && /\.apk(\?|#|$)/i.test(url.trim());
+    }
 
     function needUser() {
       if (user) return true;
@@ -613,6 +615,20 @@
     // ---------- Juegos ----------
     function play(id) {
       const g = games.find(x => x.id === id); if (!g) return;
+      if (g.type === "url" && isApkUrl(g.url)) {
+        const win = window.open(g.url, "_blank", "noopener,noreferrer");
+        if (!win) {
+          const a = document.createElement("a");
+          a.href = g.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+        toast("Iniciando descarga del APK...");
+        return;
+      }
       const f = $("gameRunnerFrame");
       $("gameRunnerTitle").textContent = g.title;
       if (g.type === "url") { f.removeAttribute("srcdoc"); f.src = g.url; } else { f.removeAttribute("src"); f.srcdoc = g.code; }
@@ -620,7 +636,14 @@
     }
     $("btnCloseRunner").onclick = () => { const f = $("gameRunnerFrame"); f.removeAttribute("src"); f.srcdoc = ""; $("gameRunnerModal").classList.add("hidden"); };
     $("btnFullscreenGame").onclick = () => $("gameRunnerContainer").requestFullscreen?.().catch(() => {});
-    function shortcut() {
+    function shortcut(id) {
+      const g = games.find(x => x.id === id);
+      if (g?.type === "url" && isApkUrl(g.url)) {
+        $("shortcutText").textContent =
+          `1. Tocá "Descargar APK" para bajar "${g.title}". 2. Abrí el archivo descargado y tocá "Instalar" (si Android lo pide, habilitá "Instalar apps desconocidas").`;
+        $("shortcutModal").classList.remove("hidden");
+        return;
+      }
       $("shortcutText").textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
         ? 'Tocá Compartir en Safari y elegí "Agregar a inicio".'
         : 'Abrí el menú del navegador (⋮) y elegí "Agregar a la pantalla principal".';
@@ -631,8 +654,10 @@
     function renderFeatured() {
       const g = games.find(x => x.featured);
       $("featuredBanner").classList.toggle("hidden", !g); if (!g) return;
+      const apk = g.type === "url" && isApkUrl(g.url);
       $("featuredImg").src = g.img || NO_IMG; $("featuredCat").textContent = g.cat;
       $("featuredTitle").textContent = g.title; $("featuredDesc").textContent = g.desc || "";
+      $("featuredPlayBtn").textContent = apk ? "⬇ Descargar APK" : "▶ Jugar ahora";
       $("featuredPlayBtn").onclick = () => play(g.id);
       $("featuredReviewsBtn").onclick = () => openReviews(g.id);
     }
@@ -646,7 +671,7 @@
     function renderGames() {
       const list = games.filter(g => (activeCat === "Todos" || g.cat === activeCat) && (g.title + " " + (g.desc || "")).toLowerCase().includes(query));
       $("emptyState").classList.toggle("hidden", list.length > 0);
-      $("gamesGrid").innerHTML = list.map(g => { const st = stats(g.id), id = esc(g.id); return `
+      $("gamesGrid").innerHTML = list.map(g => { const st = stats(g.id), id = esc(g.id), apk = g.type === "url" && isApkUrl(g.url); return `
         <article class="game-card">
           <div class="thumb"><img src="${esc(g.img || NO_IMG)}" alt="${esc(g.title)}" /><span class="tag">${esc(g.cat)}</span>${g.featured ? '<span class="tag-feat">★ Destacado</span>' : ""}</div>
           <div class="game-body">
@@ -654,8 +679,8 @@
               <button type="button" data-act="reviews" data-id="${id}" class="btn btn-warn">${st.count ? `★ ${st.avg.toFixed(1)} (${st.count})` : "☆ Reseñas"}</button></div>
             <p class="game-desc">${esc(g.desc || "Sin descripción.")}</p>
             <div class="game-actions">
-              <button type="button" data-act="play" data-id="${id}" class="btn btn-primary" style="flex:1;">▶ Jugar</button>
-              <button type="button" data-act="shortcut" data-id="${id}" class="btn">📲 Acceso directo</button></div>
+              <button type="button" data-act="play" data-id="${id}" class="btn btn-primary" style="flex:1;">${apk ? "⬇ Descargar APK" : "▶ Jugar"}</button>
+              <button type="button" data-act="shortcut" data-id="${id}" class="btn">${apk ? "ℹ Cómo instalar" : "📲 Acceso directo"}</button></div>
             ${isAdmin ? `<div class="game-actions">
               <button type="button" data-act="edit" data-id="${id}" class="btn btn-warn" style="flex:1;">Editar</button>
               <button type="button" data-act="del" data-id="${id}" class="btn btn-danger" style="flex:1;">Eliminar</button></div>` : ""}
@@ -707,7 +732,6 @@
 
     function renderAll() { renderFeatured(); renderFilters(); renderGames(); if (activeGameId) renderReviews(); }
 
-    // Los modales de cuenta van por encima de las reseñas
     $("authModal").style.zIndex = 80;
     blank(); paintStars(5); renderAll();
 
